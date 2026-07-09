@@ -1,0 +1,286 @@
+<title>Factory Capability OS — Architecture</title>
+<style>
+  :root{
+    --paper:#eef1f6;
+    --surface:#ffffff;
+    --surface-2:#f7f9fc;
+    --ink:#12202f;
+    --muted:#5b6b7d;
+    --faint:#8493a4;
+    --line:#d7dee7;
+    --flow:#0f8f89;
+    --down:#b06b1f;
+    --shadow:0 1px 2px rgba(18,32,47,.06),0 8px 24px rgba(18,32,47,.06);
+    --radius:14px;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR","Malgun Gothic",sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --paper:#0b131c;
+      --surface:#111d29;
+      --surface-2:#0e1822;
+      --ink:#e6edf5;
+      --muted:#93a3b5;
+      --faint:#6a7c8f;
+      --line:#22303f;
+      --flow:#3fd6cf;
+      --down:#e6a552;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"]{
+    --paper:#eef1f6;--surface:#ffffff;--surface-2:#f7f9fc;--ink:#12202f;--muted:#5b6b7d;
+    --faint:#8493a4;--line:#d7dee7;--flow:#0f8f89;--down:#b06b1f;
+    --shadow:0 1px 2px rgba(18,32,47,.06),0 8px 24px rgba(18,32,47,.06);
+  }
+  :root[data-theme="dark"]{
+    --paper:#0b131c;--surface:#111d29;--surface-2:#0e1822;--ink:#e6edf5;--muted:#93a3b5;
+    --faint:#6a7c8f;--line:#22303f;--flow:#3fd6cf;--down:#e6a552;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);line-height:1.5;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:44px 22px 72px}
+
+  /* ---- header ---- */
+  header{margin-bottom:30px}
+  .eyebrow{
+    font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--flow);margin:0 0 10px;font-weight:600;
+  }
+  h1{
+    font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 12px;
+    letter-spacing:-.02em;text-wrap:balance;font-weight:700;
+  }
+  .lede{max-width:64ch;color:var(--muted);font-size:clamp(15px,1.6vw,17px);margin:0}
+  .lede b{color:var(--ink);font-weight:600}
+
+  /* ---- legend ---- */
+  .legend{
+    display:flex;flex-wrap:wrap;gap:10px 20px;margin:22px 0 4px;
+    font-size:13px;color:var(--muted);align-items:center;
+  }
+  .legend .k{display:inline-flex;align-items:center;gap:8px}
+  .arrowglyph{font-family:var(--mono);font-weight:700}
+  .up{color:var(--flow)}
+  .dn{color:var(--down)}
+  .swatch{width:26px;height:10px;border-radius:3px;
+    background:linear-gradient(90deg,hsl(25 68% 50%),hsl(186 55% 45%),hsl(248 60% 60%))}
+
+  /* ---- layout: stack + cross-cutting rail ---- */
+  .board{display:grid;grid-template-columns:1fr;gap:16px;margin-top:26px}
+  @media(min-width:860px){
+    .board{grid-template-columns:minmax(0,1fr) 208px;align-items:stretch}
+  }
+
+  .stack{display:flex;flex-direction:column;gap:0}
+
+  .flowtag{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--faint);padding:7px 0;
+  }
+  .flowtag .line{height:1px;flex:1;background:var(--line)}
+
+  .layer{
+    position:relative;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:16px 18px 16px 20px;overflow:hidden;
+  }
+  .layer::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:5px;
+    background:hsl(var(--h) 66% 46%);
+  }
+  .layer{background:
+    linear-gradient(90deg,hsl(var(--h) 60% 50% / .07),transparent 62%),var(--surface);}
+  @media (prefers-color-scheme:dark){
+    .layer{background:linear-gradient(90deg,hsl(var(--h) 55% 52% / .12),transparent 62%),var(--surface);}
+  }
+  :root[data-theme="dark"] .layer{background:linear-gradient(90deg,hsl(var(--h) 55% 52% / .12),transparent 62%),var(--surface);}
+  :root[data-theme="light"] .layer{background:linear-gradient(90deg,hsl(var(--h) 60% 50% / .07),transparent 62%),var(--surface);}
+
+  .ltop{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+  .lname{font-size:16px;font-weight:680;letter-spacing:-.01em}
+  .lkr{font-size:13px;color:var(--faint);font-weight:500}
+  .ltag{
+    margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:hsl(var(--h) 42% 42%);
+    border:1px solid hsl(var(--h) 40% 55% / .5);border-radius:20px;padding:2px 9px;white-space:nowrap;
+  }
+  @media (prefers-color-scheme:dark){.ltag{color:hsl(var(--h) 62% 68%)}}
+  :root[data-theme="dark"] .ltag{color:hsl(var(--h) 62% 68%)}
+  :root[data-theme="light"] .ltag{color:hsl(var(--h) 42% 42%)}
+
+  .lrole{font-size:13.5px;color:var(--muted);margin:2px 0 12px;max-width:70ch}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    font-family:var(--mono);font-size:12px;color:var(--ink);
+    background:var(--surface-2);border:1px solid var(--line);
+    border-radius:7px;padding:4px 9px;white-space:nowrap;
+  }
+  .chip.key{
+    border-color:hsl(var(--h) 50% 50% / .6);
+    background:hsl(var(--h) 55% 50% / .1);
+    color:hsl(var(--h) 45% 34%);font-weight:600;
+  }
+  @media (prefers-color-scheme:dark){.chip.key{color:hsl(var(--h) 60% 74%)}}
+  :root[data-theme="dark"] .chip.key{color:hsl(var(--h) 60% 74%)}
+  :root[data-theme="light"] .chip.key{color:hsl(var(--h) 45% 34%)}
+
+  /* base fleet */
+  .fleet{
+    margin-top:10px;border-radius:var(--radius);
+    border:1px dashed var(--line);background:var(--surface-2);
+    padding:16px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .fleet .dot{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
+  .fleet .fname{font-weight:680;font-size:15px}
+  .fleet .fkr{color:var(--faint);font-size:13px}
+  .fleet .servers{margin-left:auto;display:flex;gap:5px}
+  .fleet .servers span{width:12px;height:16px;border-radius:2px;background:var(--line)}
+
+  /* cross-cutting rail */
+  .rail{display:flex;flex-direction:column;gap:12px}
+  .railhead{
+    font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--faint);padding:4px 2px;
+  }
+  .cross{
+    flex:1;border:1px dashed var(--line);border-radius:12px;background:var(--surface);
+    padding:14px;display:flex;flex-direction:column;gap:6px;justify-content:center;
+    box-shadow:var(--shadow);
+  }
+  .cross .cname{font-weight:660;font-size:14px}
+  .cross .cdesc{font-size:12px;color:var(--muted);line-height:1.45}
+  .cross .badge{
+    align-self:flex-start;font-family:var(--mono);font-size:10px;letter-spacing:.06em;
+    text-transform:uppercase;padding:2px 8px;border-radius:20px;margin-top:2px;
+  }
+  .badge.later{background:rgba(176,107,31,.14);color:var(--down);border:1px solid rgba(176,107,31,.35)}
+  .badge.always{background:hsl(186 55% 45% / .14);color:var(--flow);border:1px solid hsl(186 45% 45% / .4)}
+  .railnote{font-size:11.5px;color:var(--faint);padding:0 2px;line-height:1.5}
+
+  footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--faint);display:flex;flex-wrap:wrap;gap:6px 16px}
+  footer b{color:var(--muted);font-weight:600}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Factory Capability OS · 거시 아키텍처</p>
+    <h1>서버와 애플리케이션 사이의 공통 플랫폼 계층</h1>
+    <p class="lede">
+      화면을 통합하는 것이 아니라 <b>원천 파이프라인</b>(연결 → 버전 판별 → 경로 해석 → 수집 → 원본 저장 → 파싱 → 표준화)을
+      플랫폼이 통제한다. 아래로 갈수록 <b>물리적</b>이고, 위로 갈수록 <b>논리적</b>이다.
+      애플리케이션과 AI는 최상단 계층만 사용하며 서버에 직접 접근하지 않는다.
+    </p>
+
+    <div class="legend">
+      <span class="k"><span class="arrowglyph up">▲</span> 데이터 흐름 · 원본 → 표준 <span style="color:var(--faint)">(상승)</span></span>
+      <span class="k"><span class="arrowglyph dn">▼</span> 설정 해석 · Profile → Effective <span style="color:var(--faint)">(하강)</span></span>
+      <span class="k"><span class="swatch"></span> 물리 → 논리</span>
+    </div>
+  </header>
+
+  <div class="board">
+    <div class="stack" id="stack"></div>
+
+    <aside class="rail">
+      <div class="railhead">관통 관심사 · Cross-cutting</div>
+      <div class="cross">
+        <div class="cname">보안 · 접근통제</div>
+        <div class="cdesc">자격증명 관리 · 데이터 분류 · 망 분리 · 원본 접근 감사</div>
+        <span class="badge later">추후 상세화</span>
+      </div>
+      <div class="cross">
+        <div class="cname">계보 · Lineage</div>
+        <div class="cdesc">Canonical Event → Parser Run → Raw Artifact → 원격 파일까지 역추적</div>
+        <span class="badge always">전 계층 관통</span>
+      </div>
+      <div class="cross">
+        <div class="cname">운영 상태 · 감사</div>
+        <div class="cdesc">수집 상태 · 오류 · 설정 변경 이력을 모든 레이어에서 관측</div>
+        <span class="badge always">전 계층 관통</span>
+      </div>
+      <div class="railnote">이 관심사들은 특정 레이어가 아니라 스택 전체를 세로로 관통한다.</div>
+    </aside>
+  </div>
+
+  <footer>
+    <span><b>1차 데이터 모델</b> Server → Collection Profile → Raw Artifact → Parser Run → Canonical Event</span>
+    <span><b>1차 Transport</b> FTP · DB</span>
+    <span><b>설계 원칙</b> 원본 불변 · 논리/물리 분리 · Profile+Override · 교체 가능한 Capability</span>
+  </footer>
+</div>
+
+<script>
+  // 상단(논리/차가움) → 하단(물리/따뜻함). hue: cool(248) ... warm(25)
+  const layers = [
+    { h:248, tag:'Consumers', name:'Application & Consumer Layer', kr:'애플리케이션 · 소비자',
+      role:'플랫폼 API와 논리 로그만 사용한다. 서버에 직접 접근하지 않는다.',
+      comps:['Management Web','Search','Monitoring','Alerting','Analytics','API','AI Agent','Automation'] },
+    { h:210, tag:'Data Plane', name:'Canonical Data & Capability Layer', kr:'표준 데이터 · Capability',
+      role:'표준화된 이벤트와 교체 가능한 Capability를 제공한다. UI·API·AI가 동일한 Capability를 쓴다.',
+      comps:['Logical Log','Canonical Event','Search API','Tool / Capability API'] },
+    { h:190, tag:'Data Plane', name:'Raw Storage & Processing Layer', kr:'원본 저장 · 처리',
+      role:'원본을 불변으로 보존하고 Parser로 표준 데이터로 변환한다. 원본과 해석 결과를 분리한다.',
+      comps:['Raw Artifact','Parser Registry','Parser Run','Lineage','Retention'] },
+    { h:186, tag:'Runtime', name:'Collection Runtime Layer', kr:'수집 실행',
+      role:'Effective Configuration을 기준으로 실제 수집을 수행한다.',
+      comps:['Scheduler','Discovery','Completion Check','Download','Integrity','Retry','Error Handling'] },
+    { h:42, tag:'Control Plane', name:'Configuration Resolution Layer', kr:'설정 해석',
+      role:'Version Profile + Site + Server Override 를 합쳐 서버별 Effective Configuration을 결정한다.',
+      comps:['Version Profile','Collection Profile','Server Override','Effective Config'] },
+    { h:33, tag:'Control Plane', name:'Discovery & Version Resolution Layer', kr:'탐색 · 버전 판별',
+      role:'접속 후 제한된 범위를 탐색해 서버군·버전을 판별한다. 실패 시 임의 프로파일을 적용하지 않는다.',
+      comps:['Bootstrap Search','Version File','Header','Fingerprint','Confidence'] },
+    { h:25, tag:'Control Plane', name:'Connection Layer', kr:'연결',
+      role:'전송 방식과 무관한 공통 연결 정보만 관리하고, 실제 전송은 교체 가능한 Transport Adapter에 위임한다.',
+      comps:['Host / Port','Credential Ref','Connection Rule'], keys:['FTP','DB'] },
+  ];
+
+  const stack = document.getElementById('stack');
+  layers.forEach((L, i) => {
+    if (i > 0){
+      const f = document.createElement('div');
+      f.className = 'flowtag';
+      f.innerHTML = '<span class="line"></span><span class="up" style="color:var(--flow)">▲ 데이터</span>'
+                  + '<span class="dn" style="color:var(--down)">설정 ▼</span><span class="line"></span>';
+      stack.appendChild(f);
+    }
+    const el = document.createElement('div');
+    el.className = 'layer';
+    el.style.setProperty('--h', L.h);
+    const chips = (L.comps||[]).map(c => '<span class="chip">'+c+'</span>').join('')
+                + (L.keys||[]).map(c => '<span class="chip key">'+c+'</span>').join('');
+    el.innerHTML =
+      '<div class="ltop">'
+      +   '<span class="lname">'+L.name+'</span>'
+      +   '<span class="lkr">'+L.kr+'</span>'
+      +   '<span class="ltag">'+L.tag+'</span>'
+      + '</div>'
+      + '<div class="lrole">'+L.role+'</div>'
+      + '<div class="chips">'+chips+'</div>';
+    stack.appendChild(el);
+  });
+
+  // base fleet
+  const flowEnd = document.createElement('div');
+  flowEnd.className = 'flowtag';
+  flowEnd.innerHTML = '<span class="line"></span><span class="up" style="color:var(--flow)">▲ 데이터</span>'
+                    + '<span class="dn" style="color:var(--down)">설정 ▼</span><span class="line"></span>';
+  stack.appendChild(flowEnd);
+
+  const fleet = document.createElement('div');
+  fleet.className = 'fleet';
+  fleet.innerHTML = '<span class="dot"></span><span class="fname">Server Fleet</span>'
+    + '<span class="fkr">제조사·버전·프로토콜이 제각각인 물리 서버들</span>'
+    + '<span class="servers">'+Array.from({length:9}).map(()=>'<span></span>').join('')+'</span>';
+  stack.appendChild(fleet);
+</script>
