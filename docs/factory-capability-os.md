@@ -179,6 +179,8 @@ Canonical Event
 
 파서가 변경되더라도 동일한 원본을 다시 처리할 수 있어야 한다.
 
+단, 원본이 불변이라는 것과 무한 보존은 다르다. 원본은 수정하지 않되, 보존기간은 로그 종류별 정책(Retention)으로 관리하고 오래된 원본은 저비용 티어로 이동하거나 삭제한다. 로그마다 가치와 용량이 크게 다르므로(예: Trace/Binary 로그는 장비당 일 수 GB) 보존정책을 일괄이 아닌 로그 단위로 둔다.
+
 ### 4.4 버전별 물리 구조와 논리 로그를 분리한다
 
 예를 들어 동일한 Alarm Log라도 버전별 경로가 다를 수 있다.
@@ -362,6 +364,7 @@ Version Profile
 - Parser
 - 예상 파일 생성 주기
 - 재시도 정책
+- 보존 정책 (로그 종류별 Retention)
 
 ### 6.4 Logical Log Layer
 
@@ -572,7 +575,13 @@ logs:
     filename_pattern: alarm_*.zip
     polling_interval_seconds: 60
     parser_id: alarm-parser-v4
+    retention:                    # 로그 종류별 차등, 삭제 허용
+      raw_hot_days: 30            # 즉시 조회용 핫 스토리지 보존
+      raw_cold_days: 365         # 이후 저비용 콜드 티어로 이동
+      raw_delete_after_days: 1095 # 이후 원본 삭제 (null = 영구보존)
 ```
+
+> 위 `retention` 값은 예시이며, 로그 종류별 실제 기간은 용량·규정·조회 빈도를 반영해 추후 확정한다.
 
 ### 8.3 Raw Artifact
 
@@ -593,6 +602,9 @@ file_size: 2459201
 checksum: abcdef123456
 storage_path: server-raw/SERVER-001/2026/07/09/...
 status: STORED
+
+storage_tier: HOT              # HOT | COLD | ARCHIVED
+expires_at: 2029-07-09T14:31:11+09:00   # null = 영구보존
 ```
 
 ### 8.4 Parser Run
