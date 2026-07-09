@@ -256,7 +256,7 @@ UI, API, 자동화, AI는 동일한 Capability를 사용한다.
 ┌────────────────────────────▼─────────────────────────────┐
 │ Connection Layer                                         │
 │                                                          │
-│ Host │ Port │ Credential │ FTP Adapter │ Connection Rule │
+│ Host │ Port │ Credential │ Transport Adapter │ Connection Rule │
 └────────────────────────────┬─────────────────────────────┘
                              │
                        Server Fleet
@@ -268,18 +268,41 @@ UI, API, 자동화, AI는 동일한 Capability를 사용한다.
 
 ### 6.1 Connection Layer
 
-서버에 연결하기 위한 최소 정보만 관리한다.
+서버에 연결하기 위한 **전송 방식과 무관한 공통 정보**만 관리하고, 실제 전송은 교체 가능한 **Transport Adapter**에 위임한다.
 
-- IP 또는 Hostname
-- Port
-- Protocol
+이렇게 분리하면 상위 Discovery·Collection·Capability 계층은 원천이 FTP 파일 서버인지 DB인지 알 필요가 없다. 즉 특정 프로토콜에 종속되지 않는다.
+
+**공통 연결 정보 (전송 방식 불문)**
+
+- Host / Port
+- Transport Type (아래 Adapter 중 하나)
 - Credential Reference
-- Passive Mode
-- Timeout
-- Retry
+- Timeout / Retry
 - 동시 접속 제한
+- Connection Rule (접속 시간대, 대역 제한 등)
+
+전송 방식 고유 옵션(FTP의 Passive Mode 등)은 해당 Adapter의 내부 옵션으로만 존재하고, 공통 Connection 모델에는 노출하지 않는다.
+
+**1차 지원 Transport Adapter**
+
+| Adapter | 대상 | 수집 방식 |
+|---|---|---|
+| FTP / FTPS | 제조사 로그 서버 (파일) | 파일 목록 조회 → 완료 판정 → 다운로드 |
+| DB | 플랫폼이 축적하는 내부 DB (레코드) | 쿼리 + 수집 커서 기반 증분 조회 |
+
+FTP는 파일 단위, DB는 레코드 단위로 원천이 다르므로, Adapter는 아래 최소 인터페이스를 각 전송 방식에 맞게 구현한다.
+
+```text
+connect   서버/DB 연결
+list      대상 후보 열거 (파일 목록 / 쿼리 결과 집합)
+stat      대상 메타 조회 (수정시각·크기 / 커서·행수)
+read      실제 수집 (파일 다운로드 / 레코드 배치 조회)
+```
 
 이 단계에서는 버전별 로그 경로를 알 필요가 없다.
+
+> **확장 계획**
+> SFTP, SMB / CIFS, Local·NAS Mount, OPC-UA / MQTT(실시간 스트림), REST API 등 추가 Transport Adapter는 이후 단계에서 고려한다. Adapter 인터페이스가 위와 같이 고정되어 있으므로, 신규 전송 방식은 상위 계층 변경 없이 Adapter 구현 추가만으로 확장할 수 있다.
 
 ### 6.2 Discovery & Version Resolution Layer
 
